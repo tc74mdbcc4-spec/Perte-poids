@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f97316">
+<title>FitTrack</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#fff7ed;color:#1f2937;padding-bottom:80px}
+header{background:#f97316;color:#fff;padding:env(safe-area-inset-top) 16px 14px;padding-top:calc(env(safe-area-inset-top) + 14px)}
+header h1{font-size:20px}
+header p{font-size:13px;opacity:.9}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #fed7aa;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;padding:12px 4px;border:0;background:none;font-size:12px;color:#9a3412}
+.tabs button.on{color:#f97316;font-weight:700}
+section{display:none;padding:16px}
+section.on{display:block}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.big{font-size:34px;font-weight:800;color:#f97316}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+input,select{width:100%;padding:11px;border:1px solid #fdba74;border-radius:10px;font-size:16px;margin:4px 0 8px;background:#fff}
+.btn{background:#f97316;color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:600;width:100%;margin-top:4px}
+.btn.alt{background:#fff;color:#f97316;border:1px solid #f97316}
+.small{font-size:13px;color:#78716c}
+.bar{height:10px;background:#ffedd5;border-radius:6px;overflow:hidden;margin:8px 0}
+.bar div{height:100%;background:#f97316;width:0}
+h2{font-size:17px;margin:6px 0 10px;color:#9a3412}
+video{width:100%;border-radius:12px;background:#000}
+.del{background:none;border:0;color:#dc2626;font-size:18px}
+</style>
+</head>
+<body>
+<header><h1>FitTrack</h1><p id="date"></p></header>
+
+<section id="s-home" class="on">
+<div class="card">
+<div class="small">Calories restantes aujourd'hui</div>
+<div class="big" id="left">0</div>
+<div class="bar"><div id="pbar"></div></div>
+<div class="row"><span>Objectif</span><b id="goal">0</b></div>
+<div class="row"><span>Mangé</span><b id="eaten">0</b></div>
+<div class="row"><span>Brûlé (sport)</span><b id="burned">0</b></div>
+</div>
+<div class="card"><h2>Aujourd'hui</h2><div id="todayList"></div></div>
+</section>
+
+<section id="s-food">
+<div class="card">
+<h2>Scanner un aliment</h2>
+<video id="cam" playsinline style="display:none"></video>
+<button class="btn" id="scanBtn">Scanner un code-barres</button>
+<input id="barcode" inputmode="numeric" placeholder="ou tape le code-barres">
+<button class="btn alt" id="lookupBtn">Chercher ce code</button>
+<p class="small" id="scanMsg"></p>
+</div>
+<div class="card">
+<h2>Ajouter un aliment</h2>
+<input id="fName" placeholder="Nom de l'aliment">
+<input id="fKcal100" type="number" inputmode="decimal" placeholder="Calories pour 100 g">
+<input id="fQty" type="number" inputmode="decimal" placeholder="Quantité mangée (g)" value="100">
+<select id="fMeal"><option>Petit-déjeuner</option><option>Déjeuner</option><option>Dîner</option><option>Collation</option></select>
+<button class="btn" id="addFood">Ajouter au journal</button>
+</div>
+</section>
+
+<section id="s-sport">
+<div class="card">
+<h2>Ajouter une activité</h2>
+<select id="aType">
+<option value="8">Volley-ball</option>
+<option value="6">Musculation / salle</option>
+<option value="10">Course à pied</option>
+<option value="8">Vélo</option>
+<option value="7">Natation</option>
+<option value="3.5">Marche</option>
+<option value="7">Football</option>
+<option value="6">Autre sport</option>
+</select>
+<input id="aMin" type="number" inputmode="numeric" placeholder="Durée en minutes">
+<button class="btn" id="addAct">Ajouter</button>
+<p class="small">Estimation : valeur MET × poids × durée. C'est une approximation.</p>
+</div>
+<div class="card"><h2>Activités du jour</h2><div id="actList"></div></div>
+</section>
+
+<section id="s-me">
+<div class="card">
+<h2>Mon profil</h2>
+<select id="pSex"><option value="m">Homme</option><option value="f">Femme</option></select>
+<input id="pAge" type="number" inputmode="numeric" placeholder="Âge">
+<input id="pH" type="number" inputmode="numeric" placeholder="Taille (cm)">
+<input id="pW" type="number" inputmode="decimal" placeholder="Poids actuel (kg)">
+<select id="pAct"><option value="1.4">Peu actif</option><option value="1.55" selected>Actif (sport 3 à 4 fois par semaine)</option><option value="1.7">Très actif</option></select>
+<select id="pGoal"><option value="-500">Perdre du poids (environ 0,5 kg par semaine)</option><option value="-250">Perte douce</option><option value="0">Maintenir</option></select>
+<button class="btn" id="saveProfile">Enregistrer et calculer mon objectif</button>
+</div>
+<div class="card">
+<h2>Suivi du poids</h2>
+<input id="wNew" type="number" inputmode="decimal" placeholder="Poids du jour (kg)">
+<button class="btn" id="addW">Noter mon poids</button>
+<canvas id="chart" height="160" style="width:100%;margin-top:10px"></canvas>
+</div>
+</section>
+
+<nav class="tabs">
+<button class="on" data-t="home">Accueil</button>
+<button data-t="food">Aliments</button>
+<button data-t="sport">Sport</button>
+<button data-t="me">Profil</button>
+</nav>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='fittrack_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||{profile:null,food:{},act:{},weights:[],goal:2000};
+const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
+const today=()=>new Date().toISOString().slice(0,10);
+const round=n=>Math.round(n);
+
+$('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+
+// Navigation par onglets
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('section').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  $('s-'+b.dataset.t).classList.add('on');
+  if(b.dataset.t!=='food')stopScan();
+  if(b.dataset.t==='me')drawChart();
+});
+
+// Calcul de l'objectif calorique (formule de Mifflin-St Jeor)
+$('saveProfile').onclick=()=>{
+  const sex=$('pSex').value,age=+$('pAge').value,h=+$('pH').value,w=+$('pW').value;
+  if(!age||!h||!w){alert('Remplis âge, taille et poids.');return}
+  const bmr=10*w+6.25*h-5*age+(sex==='m'?5:-161);
+  const tdee=bmr*(+$('pAct').value);
+  let goal=round(tdee+(+$('pGoal').value));
+  const mini=sex==='m'?1500:1200;
+  if(goal<mini)goal=mini;
+  db.profile={sex,age,h,w,act:$('pAct').value,g:$('pGoal').value};
+  db.goal=goal;
+  if(!db.weights.length||db.weights[db.weights.length-1].w!==w)db.weights.push({d:today(),w});
+  save();render();drawChart();
+  alert('Ton objectif : '+goal+' kcal par jour.');
+};
+
+function loadProfile(){
+  const p=db.profile;if(!p)return;
+  $('pSex').value=p.sex;$('pAge').value=p.age;$('pH').value=p.h;$('pW').value=p.w;
+  $('pAct').value=p.act;$('pGoal').value=p.g;
+}
+
+// Journal alimentaire
+function addFoodEntry(name,kcal100,qty,meal){
+  const t=today();
+  (db.food[t]=db.food[t]||[]).push({name,kcal:round(kcal100*qty/100),qty,meal});
+  save();render();
+}
+$('addFood').onclick=()=>{
+  const name=$('fName').value.trim(),k=+$('fKcal100').value,q=+$('fQty').value;
+  if(!name||!k||!q){alert('Remplis le nom, les calories pour 100 g et la quantité.');return}
+  addFoodEntry(name,k,q,$('fMeal').value);
+  $('fName').value='';$('fKcal100').value='';$('fQty').value=100;
+  alert('Aliment ajouté.');
+};
+
+// Scanner de code-barres
+let stream=null,scanTimer=null;
+function stopScan(){
+  clearInterval(scanTimer);scanTimer=null;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $('cam').style.display='none';
+}
+$('scanBtn').onclick=async()=>{
+  if(!('BarcodeDetector' in window)){
+    $('scanMsg').textContent="Le scan par caméra n'est pas disponible sur ce navigateur. Tape le code-barres à la main, ou utilise Chrome sur Android.";
+    return;
+  }
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const v=$('cam');v.srcObject=stream;v.style.display='block';await v.play();
+    const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});
+    $('scanMsg').textContent='Place le code-barres devant la caméra.';
+    scanTimer=setInterval(async()=>{
+      try{
+        const codes=await det.detect(v);
+        if(codes.length){
+          const c=codes[0].rawValue;
+          stopScan();$('barcode').value=c;lookup(c);
+        }
+      }catch(e){}
+    },400);
+  }catch(e){
+    $('scanMsg').textContent="Impossible d'accéder à la caméra. Autorise-la dans les réglages.";
+  }
+};
+$('lookupBtn').onclick=()=>{const c=$('barcode').value.trim();if(c)lookup(c)};
+
+async function lookup(code){
+  $('scanMsg').textContent='Recherche en cours...';
+  try{
+    const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json');
+    const j=await r.json();
+    if(j.status!==1){$('scanMsg').textContent='Produit introuvable. Ajoute-le à la main ci-dessous.';return}
+    const p=j.product;
+    const k=p.nutriments&&(p.nutriments['energy-kcal_100g']??p.nutriments['energy-kcal']);
+    const name=(p.product_name_fr||p.product_name||'Produit')+(p.brands?' ('+p.brands.split(',')[0]+')':'');
+    if(k==null){$('scanMsg').textContent='Produit trouvé mais sans calories. Saisis-les à la main.';$('fName').value=name;return}
+    $('fName').value=name;
+    $('fKcal100').value=round(k);
+    $('scanMsg').textContent='Trouvé : '+name+', '+round(k)+' kcal pour 100 g. Indique la quantité puis ajoute.';
+  }catch(e){
+    $('scanMsg').textContent='Erreur de connexion. Vérifie ton réseau.';
+  }
+}
+
+// Activités sportives
+$('addAct').onclick=()=>{
+  const sel=$('aType'),met=+sel.value,min=+$('aMin').value;
+  const w=db.profile?db.profile.w:70;
+  if(!min){alert('Indique la durée en minutes.');return}
+  const kcal=round(met*w*min/60);
+  const t=today();
+  (db.act[t]=db.act[t]||[]).push({name:sel.options[sel.selectedIndex].text,min,kcal});
+  save();render();$('aMin').value='';
+};
+
+function del(type,i){
+  db[type][today()].splice(i,1);save();render();
+}
+
+// Pesée
+$('addW').onclick=()=>{
+  const w=+$('wNew').value;if(!w)return;
+  db.weights.push({d:today(),w});
+  if(db.profile)db.profile.w=w;
+  save();$('wNew').value='';drawChart();
+};
+
+function drawChart(){
+  const c=$('chart'),ctx=c.getContext('2d');
+  c.width=c.clientWidth*2;c.height=320;
+  ctx.clearRect(0,0,c.width,c.height);
+  const d=db.weights.slice(-30);
+  if(d.length<2){ctx.fillStyle='#78716c';ctx.font='26px sans-serif';ctx.fillText('Ajoute au moins 2 pesées',20,160);return}
+  const ws=d.map(x=>x.w),mn=Math.min(...ws)-1,mx=Math.max(...ws)+1;
+  const X=i=>30+i*(c.width-60)/(d.length-1),Y=v=>c.height-30-(v-mn)/(mx-mn)*(c.height-60);
+  ctx.strokeStyle='#f97316';ctx.lineWidth=5;ctx.beginPath();
+  d.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.w)):ctx.moveTo(X(i),Y(p.w)));ctx.stroke();
+  ctx.fillStyle='#9a3412';ctx.font='24px sans-serif';
+  ctx.fillText(d[0].w+' kg',X(0),Y(d[0].w)-10);
+  ctx.fillText(d[d.length-1].w+' kg',X(d.length-1)-70,Y(d[d.length-1].w)-10);
+}
+
+// Affichage
+function render(){
+  const t=today();
+  const foods=db.food[t]||[],acts=db.act[t]||[];
+  const eaten=foods.reduce((s,x)=>s+x.kcal,0);
+  const burned=acts.reduce((s,x)=>s+x.kcal,0);
+  const left=db.goal-eaten+burned;
+  $('goal').textContent=db.goal+' kcal';
+  $('eaten').textContent=eaten+' kcal';
+  $('burned').textContent=burned+' kcal';
+  $('left').textContent=left+' kcal';
+  $('pbar').style.width=Math.min(100,Math.max(0,eaten/(db.goal+burned)*100))+'%';
+  let h='';
+  ['Petit-déjeuner','Déjeuner','Dîner','Collation'].forEach(m=>{
+    const L=foods.map((x,i)=>({...x,i})).filter(x=>x.meal===m);
+    if(L.length){
+      h+='<div class="small"><b>'+m+'</b></div>';
+      L.forEach(x=>h+='<div class="row"><span>'+x.name+' ('+x.qty+' g)</span><span>'+x.kcal+' kcal <button class="del" onclick="del(\'food\','+x.i+')">×</button></span></div>');
+    }
+  });
+  $('todayList').innerHTML=h||'<p class="small">Rien d\'ajouté pour le moment.</p>';
+  $('actList').innerHTML=acts.map((x,i)=>'<div class="row"><span>'+x.name+' ('+x.min+' min)</span><span>'+x.kcal+' kcal <button class="del" onclick="del(\'act\','+i+')">×</button></span></div>').join('')||'<p class="small">Aucune activité aujourd\'hui.</p>';
+}
+loadProfile();render();
+</script>
+</body>
+</html>
